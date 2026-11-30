@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>記念日カウント</title>
+  <!-- ホーム画面追加時のアプリ設定 -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="記念日">
+  <link rel="apple-touch-icon" href="icon.png">
+  <style>
+    :root {
+      --primary: #ff6b81;
+      --bg: #f8f9fa;
+      --card: #ffffff;
+      --text: #2f3542;
+      --sub: #747d8c;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background-color: var(--bg); color: var(--text); padding: 20px 16px 60px; max-width: 500px; margin: 0 auto; }
+    header { text-align: center; margin-bottom: 24px; padding-top: 10px; }
+    header h1 { font-size: 1.4rem; color: var(--primary); }
+
+    /* 入力フォーム */
+    .form-card { background: var(--card); padding: 16px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 24px; }
+    .input-group { margin-bottom: 12px; }
+    .input-group label { display: block; font-size: 0.85rem; color: var(--sub); margin-bottom: 4px; font-weight: bold; }
+    .input-group input { width: 100%; padding: 12px; border: 1px solid #dfe4ea; border-radius: 10px; font-size: 1rem; background: #fff; }
+    button.add-btn { width: 100%; padding: 14px; background: var(--primary); color: #fff; border: none; border-radius: 10px; font-size: 1rem; font-weight: bold; cursor: pointer; }
+    button.add-btn:active { opacity: 0.8; }
+
+    /* リスト表示 */
+    .list { display: flex; flex-direction: column; gap: 14px; }
+    .item-card { background: var(--card); padding: 18px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); position: relative; border-left: 6px solid var(--primary); }
+    .item-title { font-size: 1.1rem; font-weight: bold; margin-bottom: 4px; padding-right: 36px; }
+    .item-date { font-size: 0.85rem; color: var(--sub); margin-bottom: 12px; }
+    .item-days { font-size: 1rem; color: var(--text); }
+    .item-days strong { font-size: 2.2rem; color: var(--primary); margin: 0 4px; font-weight: 800; }
+    .delete-btn { position: absolute; top: 14px; right: 14px; background: #f1f2f6; border: none; color: #a4b0be; width: 30px; height: 30px; border-radius: 50%; font-size: 1rem; cursor: pointer; }
+    .empty-msg { text-align: center; color: var(--sub); margin-top: 40px; font-size: 0.95rem; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>記念日カウント</h1>
+  </header>
+
+  <div class="form-card">
+    <div class="input-group">
+      <label for="title">記念日のタイトル</label>
+      <input type="text" id="title" placeholder="例：付き合った日、推し活開始日">
+    </div>
+    <div class="input-group">
+      <label for="date">日付</label>
+      <input type="date" id="date">
+    </div>
+    <button class="add-btn" onclick="addAnniversary()">追加する</button>
+  </div>
+
+  <div id="list" class="list"></div>
+
+  <script>
+    const STORAGE_KEY = 'anniversary_app_data_v1';
+
+    // ページ読み込み時に表示
+    window.addEventListener('DOMContentLoaded', renderList);
+
+    // データの取得
+    function getData() {
+      const json = localStorage.getItem(STORAGE_KEY);
+      return json ? JSON.parse(json) : [];
+    }
+
+    // データの保存
+    function saveData(data) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    }
+
+    // 記念日の追加
+    function addAnniversary() {
+      const titleInput = document.getElementById('title');
+      const dateInput = document.getElementById('date');
+      const title = titleInput.value.trim();
+      const date = dateInput.value;
+
+      if (!title || !date) {
+        alert('タイトルと日付の両方を入力してください');
+        return;
+      }
+
+      const data = getData();
+      data.push({ id: Date.now(), title, date });
+      saveData(data);
+
+      titleInput.value = '';
+      dateInput.value = '';
+      renderList();
+    }
+
+    // 記念日の削除
+    function deleteAnniversary(id) {
+      if (!confirm('この記念日を削除しますか？')) return;
+      const data = getData().filter(item => item.id !== id);
+      saveData(data);
+      renderList();
+    }
+
+    // 日数計算（当日を1日目とする場合は +1、経過日数ならそのまま。ここでは「〇〇日目（当日=1日目）」で計算）
+    function calcDays(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const start = new Date(y, m - 1, d);
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const diffTime = today - start;
+      const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+      return diffDays >= 0 ? diffDays + 1 : diffDays; // 未来の日付はマイナス表示
+    }
+
+    // 画面の描画
+    function renderList() {
+      const listEl = document.getElementById('list');
+      const data = getData();
+
+      if (data.length === 0) {
+        listEl.innerHTML = '<p class="empty-msg">まだ記念日が登録されていません。<br>上のフォームから追加してみましょう！</p>';
+        return;
+      }
+
+      listEl.innerHTML = data.map(item => {
+        const days = calcDays(item.date);
+        const countText = days > 0
+          ? `今日で <strong>${days}</strong> 日目！`
+          : `当日まであと <strong>${Math.abs(days)}</strong> 日`;
+
+        return `
+          <div class="item-card">
+            <button class="delete-btn" onclick="deleteAnniversary(${item.id})">×</button>
+            <div class="item-title">${escapeHtml(item.title)}</div>
+            <div class="item-date">${item.date.replace(/-/g, '/')} 〜</div>
+            <div class="item-days">${countText}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+  </script>
+</body>
+</html>
