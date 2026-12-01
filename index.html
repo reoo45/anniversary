@@ -4,7 +4,6 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>記念日カウント</title>
-  <!-- ホーム画面追加時のアプリ設定 -->
   <link rel="manifest" href="manifest.json">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -13,116 +12,996 @@
   <style>
     :root {
       --primary: #ff6b81;
-      --bg: #f8f9fa;
+      --primary-soft: rgba(255, 107, 129, 0.12);
+      --bg: #f4f6f9;
       --card: #ffffff;
       --text: #2f3542;
       --sub: #747d8c;
+      --border: #e1e5eb;
+      --shadow: 0 4px 14px rgba(0, 0, 0, 0.06);
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background-color: var(--bg); color: var(--text); padding: 20px 16px 60px; max-width: 500px; margin: 0 auto; }
-    header { text-align: center; margin-bottom: 24px; padding-top: 10px; }
-    header h1 { font-size: 1.4rem; color: var(--primary); }
 
-    /* 入力フォーム */
-    .form-card { background: var(--card); padding: 16px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); margin-bottom: 24px; }
-    .input-group { margin-bottom: 12px; }
-    .input-group label { display: block; font-size: 0.85rem; color: var(--sub); margin-bottom: 4px; font-weight: bold; }
-    .input-group input { width: 100%; padding: 12px; border: 1px solid #dfe4ea; border-radius: 10px; font-size: 1rem; background: #fff; }
-    button.add-btn { width: 100%; padding: 14px; background: var(--primary); color: #fff; border: none; border-radius: 10px; font-size: 1rem; font-weight: bold; cursor: pointer; }
-    button.add-btn:active { opacity: 0.8; }
+    /* テーマカラー設定 */
+    [data-theme="blue"] {
+      --primary: #1e90ff;
+      --primary-soft: rgba(30, 144, 255, 0.12);
+    }
+    [data-theme="green"] {
+      --primary: #2ed573;
+      --primary-soft: rgba(46, 213, 115, 0.14);
+    }
+    [data-theme="mono"] {
+      --primary: #2f3542;
+      --primary-soft: rgba(47, 53, 66, 0.1);
+    }
+
+    /* ダークモード設定 */
+    [data-dark="true"] {
+      --bg: #121417;
+      --card: #1e2228;
+      --text: #f1f2f6;
+      --sub: #a4b0be;
+      --border: #2f3542;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+    [data-dark="true"][data-theme="mono"] {
+      --primary: #dfe4ea;
+      --primary-soft: rgba(223, 228, 234, 0.15);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      padding: 16px 16px 80px;
+      max-width: 540px;
+      margin: 0 auto;
+      transition: background-color 0.25s, color 0.25s;
+    }
+
+    /* ヘッダー */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      padding-top: 6px;
+    }
+    header h1 {
+      font-size: 1.35rem;
+      color: var(--primary);
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+    .icon-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 12px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* テーマ設定パネル */
+    .settings-panel {
+      display: none;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+    }
+    .settings-panel.open { display: block; }
+    .settings-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .settings-row:last-child { margin-bottom: 0; }
+    .settings-label { font-size: 0.9rem; font-weight: bold; }
+    .theme-dots { display: flex; gap: 10px; }
+    .theme-dot {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+    }
+    .theme-dot.active { border-color: var(--text); transform: scale(1.1); }
+
+    /* 入力・編集フォーム */
+    .form-card {
+      background: var(--card);
+      padding: 18px;
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 22px;
+      border: 1px solid var(--border);
+    }
+    .form-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .form-title {
+      font-size: 0.95rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+    .cancel-edit-btn {
+      background: none;
+      border: none;
+      color: var(--sub);
+      font-size: 0.85rem;
+      text-decoration: underline;
+      cursor: pointer;
+      display: none;
+    }
+
+    .input-group { margin-bottom: 14px; }
+    .input-group label {
+      display: block;
+      font-size: 0.82rem;
+      color: var(--sub);
+      margin-bottom: 6px;
+      font-weight: 700;
+    }
+    .text-input {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 1rem;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    /* スマホで押しやすい年・月・日セレクト */
+    .date-select-group {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr 1fr;
+      gap: 8px;
+    }
+    .date-select {
+      width: 100%;
+      padding: 12px 8px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 700;
+      background: var(--bg);
+      color: var(--text);
+      text-align: center;
+      appearance: none;
+    }
+
+    /* カード色選択 & 写真アップロード */
+    .extra-options {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    .card-colors {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .color-chip {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      cursor: pointer;
+    }
+    .color-chip.selected {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .photo-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    #photoInput { display: none; }
+    .photo-preview-wrap {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .photo-preview-wrap img {
+      width: 56px;
+      height: 56px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .remove-photo-btn {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--sub);
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .submit-btn {
+      width: 100%;
+      padding: 14px;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+    }
+    [data-dark="true"][data-theme="mono"] .submit-btn {
+      color: #121417;
+    }
 
     /* リスト表示 */
-    .list { display: flex; flex-direction: column; gap: 14px; }
-    .item-card { background: var(--card); padding: 18px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); position: relative; border-left: 6px solid var(--primary); }
-    .item-title { font-size: 1.1rem; font-weight: bold; margin-bottom: 4px; padding-right: 36px; }
-    .item-date { font-size: 0.85rem; color: var(--sub); margin-bottom: 12px; }
-    .item-days { font-size: 1rem; color: var(--text); }
-    .item-days strong { font-size: 2.2rem; color: var(--primary); margin: 0 4px; font-weight: 800; }
-    .delete-btn { position: absolute; top: 14px; right: 14px; background: #f1f2f6; border: none; color: #a4b0be; width: 30px; height: 30px; border-radius: 50%; font-size: 1rem; cursor: pointer; }
-    .empty-msg { text-align: center; color: var(--sub); margin-top: 40px; font-size: 0.95rem; }
+    .list-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      padding: 0 4px;
+    }
+    .list-count { font-size: 0.85rem; color: var(--sub); font-weight: 700; }
+    .mode-toggle-btn {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: none;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .list { display: flex; flex-direction: column; gap: 16px; }
+    .item-card {
+      background: var(--card);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      position: relative;
+      transition: transform 0.15s;
+    }
+    .item-card.pinned {
+      border: 2px solid var(--primary);
+    }
+    .card-photo {
+      width: 100%;
+      height: 150px;
+      object-fit: cover;
+      display: block;
+    }
+    .card-body {
+      padding: 16px 18px;
+      border-left: 6px solid var(--accent, var(--primary));
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .item-title {
+      font-size: 1.12rem;
+      font-weight: 800;
+      line-height: 1.3;
+    }
+    .pin-badge {
+      font-size: 0.72rem;
+      background: var(--primary);
+      color: #fff;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    [data-dark="true"][data-theme="mono"] .pin-badge { color: #121417; }
+
+    .item-date {
+      font-size: 0.82rem;
+      color: var(--sub);
+      margin-bottom: 10px;
+    }
+    .item-days {
+      font-size: 1rem;
+      margin-bottom: 10px;
+      cursor: pointer;
+    }
+    .item-days strong {
+      font-size: 2.1rem;
+      color: var(--accent, var(--primary));
+      margin: 0 3px;
+      font-weight: 900;
+    }
+    .item-days .ymd-num {
+      font-size: 1.55rem;
+      color: var(--accent, var(--primary));
+      font-weight: 900;
+      margin: 0 2px;
+    }
+
+    /* 節目カウントダウンバッジ */
+    .milestone-box {
+      display: inline-block;
+      background: var(--primary-soft);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+    .milestone-box span {
+      color: var(--primary);
+      font-weight: 800;
+    }
+
+    /* カード下部アクションバー */
+    .card-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      gap: 4px;
+    }
+    .action-group {
+      display: flex;
+      gap: 6px;
+    }
+    .mini-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .mini-btn.active {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border-color: var(--primary);
+    }
+    .mini-btn.danger {
+      color: #ff4757;
+    }
+
+    .empty-msg {
+      text-align: center;
+      color: var(--sub);
+      margin-top: 36px;
+      font-size: 0.95rem;
+      line-height: 1.6;
+    }
+
+    /* トースト通知 */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #2f3542;
+      color: #fff;
+      padding: 12px 20px;
+      border-radius: 30px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+      transition: transform 0.3s ease;
+      z-index: 999;
+      white-space: nowrap;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* 共有受け取りモーダル */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-box {
+      background: var(--card);
+      color: var(--text);
+      padding: 24px;
+      border-radius: 20px;
+      max-width: 380px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    }
+    .modal-box h2 { font-size: 1.15rem; margin-bottom: 10px; color: var(--primary); }
+    .modal-box p { font-size: 0.95rem; margin-bottom: 18px; line-height: 1.5; }
+    .modal-btns { display: flex; gap: 10px; }
+    .modal-btns button { flex: 1; padding: 12px; border-radius: 12px; font-weight: 800; border: none; cursor: pointer; }
+    .modal-confirm { background: var(--primary); color: #fff; }
+    .modal-cancel { background: var(--bg); color: var(--text); border: 1px solid var(--border) !important; }
   </style>
 </head>
 <body>
 
   <header>
     <h1>記念日カウント</h1>
+    <div class="header-actions">
+      <button class="icon-btn" onclick="toggleSettings()">🎨 テーマ</button>
+    </div>
   </header>
 
-  <div class="form-card">
-    <div class="input-group">
-      <label for="title">記念日のタイトル</label>
-      <input type="text" id="title" placeholder="例：付き合った日、推し活開始日">
+  <!-- テーマ・ダークモード設定 -->
+  <div id="settingsPanel" class="settings-panel">
+    <div class="settings-row">
+      <span class="settings-label">アプリ全体のカラー</span>
+      <div class="theme-dots">
+        <button class="theme-dot" style="background:#ff6b81;" onclick="setTheme('pink')" data-t="pink"></button>
+        <button class="theme-dot" style="background:#1e90ff;" onclick="setTheme('blue')" data-t="blue"></button>
+        <button class="theme-dot" style="background:#2ed573;" onclick="setTheme('green')" data-t="green"></button>
+        <button class="theme-dot" style="background:#57606f;" onclick="setTheme('mono')" data-t="mono"></button>
+      </div>
     </div>
-    <div class="input-group">
-      <label for="date">日付</label>
-      <input type="date" id="date">
+    <div class="settings-row">
+      <span class="settings-label">ダークモード</span>
+      <button id="darkToggleBtn" class="icon-btn" onclick="toggleDarkMode()">OFF</button>
     </div>
-    <button class="add-btn" onclick="addAnniversary()">追加する</button>
   </div>
 
+  <!-- 登録・編集フォーム -->
+  <div class="form-card" id="formCard">
+    <div class="form-header">
+      <span class="form-title" id="formTitle">新しい記念日を登録</span>
+      <button class="cancel-edit-btn" id="cancelEditBtn" onclick="resetForm()">編集をキャンセル</button>
+    </div>
+
+    <div class="input-group">
+      <label for="title">タイトル</label>
+      <input type="text" id="title" class="text-input" placeholder="例：付き合った日、推し活開始日">
+    </div>
+
+    <div class="input-group">
+      <label>日付（タップして選択）</label>
+      <div class="date-select-group">
+        <select id="yearSelect" class="date-select" onchange="adjustDays()"></select>
+        <select id="monthSelect" class="date-select" onchange="adjustDays()"></select>
+        <select id="daySelect" class="date-select"></select>
+      </div>
+    </div>
+
+    <div class="extra-options">
+      <div class="card-colors" id="cardColorPicker">
+        <span style="font-size:0.8rem; color:var(--sub); font-weight:700;">カード色:</span>
+        <button type="button" class="color-chip selected" data-color="" style="background:var(--primary);" title="テーマ色"></button>
+        <button type="button" class="color-chip" data-color="#ff6b81" style="background:#ff6b81;"></button>
+        <button type="button" class="color-chip" data-color="#ffa502" style="background:#ffa502;"></button>
+        <button type="button" class="color-chip" data-color="#2ed573" style="background:#2ed573;"></button>
+        <button type="button" class="color-chip" data-color="#1e90ff" style="background:#1e90ff;"></button>
+        <button type="button" class="color-chip" data-color="#a55eea" style="background:#a55eea;"></button>
+      </div>
+
+      <label class="photo-label">
+        📷 写真を選ぶ
+        <input type="file" id="photoInput" accept="image/*" onchange="handlePhotoUpload(event)">
+      </label>
+    </div>
+
+    <div class="photo-preview-wrap" id="photoPreviewWrap">
+      <img id="photoPreview" src="" alt="プレビュー">
+      <button type="button" class="remove-photo-btn" onclick="clearPhoto()">写真を外す</button>
+    </div>
+
+    <button class="submit-btn" id="submitBtn" onclick="saveAnniversary()">追加する</button>
+  </div>
+
+  <!-- リスト操作バー -->
+  <div class="list-controls">
+    <span class="list-count" id="listCount">0件の記念日</span>
+    <button class="mode-toggle-btn" id="displayModeBtn" onclick="toggleDisplayMode()">表示：〇〇日目 ⇄ 〇年〇ヶ月</button>
+  </div>
+
+  <!-- 記念日リスト -->
   <div id="list" class="list"></div>
 
+  <!-- トースト通知 -->
+  <div id="toast" class="toast"></div>
+
+  <!-- 共有リンク受け取りモーダル -->
+  <div id="shareModal" class="modal-overlay">
+    <div class="modal-box">
+      <h2>記念日が共有されました！</h2>
+      <p id="shareModalText"></p>
+      <div class="modal-btns">
+        <button class="modal-cancel" onclick="closeShareModal()">閉じる</button>
+        <button class="modal-confirm" id="acceptShareBtn">アプリに追加</button>
+      </div>
+    </div>
+  </div>
+
   <script>
-    const STORAGE_KEY = 'anniversary_app_data_v1';
+    const STORAGE_KEY = 'anniversary_app_data_v2';
+    const SETTINGS_KEY = 'anniversary_app_settings_v2';
 
-    // ページ読み込み時に表示
-    window.addEventListener('DOMContentLoaded', renderList);
+    let editingId = null;
+    let currentPhotoData = '';
+    let selectedCardColor = '';
+    let displayMode = 'days'; // 'days' or 'ymd'
 
-    // データの取得
+    window.addEventListener('DOMContentLoaded', () => {
+      initDateSelects();
+      initColorPicker();
+      loadSettings();
+      checkSharedUrl();
+      renderList();
+    });
+
+    /* --- 1. スマホで入力しやすい年・月・日セレクトの初期化 --- */
+    function initDateSelects() {
+      const yearSel = document.getElementById('yearSelect');
+      const monthSel = document.getElementById('monthSelect');
+      const now = new Date();
+      const currentYear = now.getFullYear();
+
+      for (let y = currentYear + 10; y >= 1950; y--) {
+        const opt = document.createElement('option');
+        opt.value = y;
+        opt.textContent = `${y}年`;
+        yearSel.appendChild(opt);
+      }
+
+      for (let m = 1; m <= 12; m++) {
+        const opt = document.createElement('option');
+        opt.value = String(m).padStart(2, '0');
+        opt.textContent = `${m}月`;
+        monthSel.appendChild(opt);
+      }
+
+      setDateSelects(`${currentYear}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`);
+    }
+
+    function adjustDays() {
+      const y = Number(document.getElementById('yearSelect').value);
+      const m = Number(document.getElementById('monthSelect').value);
+      const daySel = document.getElementById('daySelect');
+      const prevDay = Number(daySel.value) || 1;
+      const maxDays = new Date(y, m, 0).getDate();
+
+      daySel.innerHTML = '';
+      for (let d = 1; d <= maxDays; d++) {
+        const opt = document.createElement('option');
+        opt.value = String(d).padStart(2, '0');
+        opt.textContent = `${d}日`;
+        daySel.appendChild(opt);
+      }
+      daySel.value = String(Math.min(prevDay, maxDays)).padStart(2, '0');
+    }
+
+    function setDateSelects(dateStr) {
+      const [y, m, d] = dateStr.split('-');
+      document.getElementById('yearSelect').value = Number(y);
+      document.getElementById('monthSelect').value = m;
+      adjustDays();
+      document.getElementById('daySelect').value = d;
+    }
+
+    function getSelectedDateStr() {
+      const y = document.getElementById('yearSelect').value;
+      const m = document.getElementById('monthSelect').value;
+      const d = document.getElementById('daySelect').value;
+      return `${y}-${m}-${d}`;
+    }
+
+    /* --- 2. テーマ・ダークモード管理 --- */
+    function loadSettings() {
+      const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+      setTheme(saved.theme || 'pink', false);
+      setDarkMode(Boolean(saved.dark), false);
+      displayMode = saved.displayMode || 'days';
+    }
+
+    function saveSettings() {
+      const theme = document.documentElement.getAttribute('data-theme') || 'pink';
+      const dark = document.documentElement.getAttribute('data-dark') === 'true';
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ theme, dark, displayMode }));
+    }
+
+    function toggleSettings() {
+      document.getElementById('settingsPanel').classList.toggle('open');
+    }
+
+    function setTheme(theme, persist = true) {
+      document.documentElement.setAttribute('data-theme', theme);
+      document.querySelectorAll('.theme-dot').forEach(dot => {
+        dot.classList.toggle('active', dot.dataset.t === theme);
+      });
+      if (persist) saveSettings();
+    }
+
+    function toggleDarkMode() {
+      const isDark = document.documentElement.getAttribute('data-dark') === 'true';
+      setDarkMode(!isDark, true);
+    }
+
+    function setDarkMode(isDark, persist = true) {
+      document.documentElement.setAttribute('data-dark', isDark);
+      document.getElementById('darkToggleBtn').textContent = isDark ? 'ON 🌙' : 'OFF';
+      if (persist) saveSettings();
+    }
+
+    /* --- 3. カード色 & 写真リサイズ処理 --- */
+    function initColorPicker() {
+      document.querySelectorAll('.color-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+          document.querySelectorAll('.color-chip').forEach(c => c.classList.remove('selected'));
+          chip.classList.add('selected');
+          selectedCardColor = chip.dataset.color;
+        });
+      });
+    }
+
+    function handlePhotoUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+          // localStorage容量圧迫を防ぐため横幅600pxに軽量リサイズ
+          const canvas = document.createElement('canvas');
+          const maxW = 600;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          currentPhotoData = canvas.toDataURL('image/jpeg', 0.72);
+          document.getElementById('photoPreview').src = currentPhotoData;
+          document.getElementById('photoPreviewWrap').style.display = 'flex';
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearPhoto() {
+      currentPhotoData = '';
+      document.getElementById('photoInput').value = '';
+      document.getElementById('photoPreviewWrap').style.display = 'none';
+    }
+
+    /* --- 4. データの読み書き・追加・編集・並び替え --- */
     function getData() {
-      const json = localStorage.getItem(STORAGE_KEY);
-      return json ? JSON.parse(json) : [];
+      // 旧バージョン(v1)のデータがあれば自動移行
+      const v2 = localStorage.getItem(STORAGE_KEY);
+      if (v2) return JSON.parse(v2);
+      const v1 = localStorage.getItem('anniversary_app_data_v1');
+      if (v1) {
+        const parsed = JSON.parse(v1);
+        saveData(parsed);
+        return parsed;
+      }
+      return [];
     }
 
-    // データの保存
     function saveData(data) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (e) {
+        alert('保存容量がいっぱいです。写真を減らすか不要な記念日を削除してください。');
+      }
     }
 
-    // 記念日の追加
-    function addAnniversary() {
+    function saveAnniversary() {
       const titleInput = document.getElementById('title');
-      const dateInput = document.getElementById('date');
       const title = titleInput.value.trim();
-      const date = dateInput.value;
+      const date = getSelectedDateStr();
 
-      if (!title || !date) {
-        alert('タイトルと日付の両方を入力してください');
+      if (!title) {
+        showToast('タイトルを入力してください');
+        titleInput.focus();
         return;
       }
 
       const data = getData();
-      data.push({ id: Date.now(), title, date });
-      saveData(data);
 
-      titleInput.value = '';
-      dateInput.value = '';
+      if (editingId) {
+        const idx = data.findIndex(item => item.id === editingId);
+        if (idx !== -1) {
+          data[idx] = {
+            ...data[idx],
+            title,
+            date,
+            color: selectedCardColor,
+            photo: currentPhotoData
+          };
+        }
+        showToast('記念日を更新しました！');
+      } else {
+        data.push({
+          id: Date.now(),
+          title,
+          date,
+          color: selectedCardColor,
+          photo: currentPhotoData,
+          pinned: false
+        });
+        showToast('記念日を追加しました！');
+      }
+
+      saveData(data);
+      resetForm();
       renderList();
     }
 
-    // 記念日の削除
+    function startEdit(id) {
+      const item = getData().find(i => i.id === id);
+      if (!item) return;
+
+      editingId = id;
+      document.getElementById('formTitle').textContent = '記念日を編集';
+      document.getElementById('submitBtn').textContent = '変更を保存する';
+      document.getElementById('cancelEditBtn').style.display = 'inline';
+
+      document.getElementById('title').value = item.title;
+      setDateSelects(item.date);
+
+      selectedCardColor = item.color || '';
+      document.querySelectorAll('.color-chip').forEach(c => {
+        c.classList.toggle('selected', c.dataset.color === selectedCardColor);
+      });
+
+      if (item.photo) {
+        currentPhotoData = item.photo;
+        document.getElementById('photoPreview').src = item.photo;
+        document.getElementById('photoPreviewWrap').style.display = 'flex';
+      } else {
+        clearPhoto();
+      }
+
+      document.getElementById('formCard').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function resetForm() {
+      editingId = null;
+      document.getElementById('formTitle').textContent = '新しい記念日を登録';
+      document.getElementById('submitBtn').textContent = '追加する';
+      document.getElementById('cancelEditBtn').style.display = 'none';
+      document.getElementById('title').value = '';
+      selectedCardColor = '';
+      document.querySelectorAll('.color-chip').forEach((c, idx) => c.classList.toggle('selected', idx === 0));
+      clearPhoto();
+    }
+
     function deleteAnniversary(id) {
       if (!confirm('この記念日を削除しますか？')) return;
+      if (editingId === id) resetForm();
       const data = getData().filter(item => item.id !== id);
       saveData(data);
       renderList();
+      showToast('削除しました');
     }
 
-    // 日数計算（当日を1日目とする場合は +1、経過日数ならそのまま。ここでは「〇〇日目（当日=1日目）」で計算）
-    function calcDays(dateStr) {
+    function togglePin(id) {
+      const data = getData();
+      const item = data.find(i => i.id === id);
+      if (item) {
+        item.pinned = !item.pinned;
+        saveData(data);
+        renderList();
+        showToast(item.pinned ? '一番上に固定しました 📌' : '固定を解除しました');
+      }
+    }
+
+    function moveItem(id, direction) {
+      const data = getSortedData();
+      const idx = data.findIndex(i => i.id === id);
+      const targetIdx = idx + direction;
+      if (idx < 0 || targetIdx < 0 || targetIdx >= data.length) return;
+
+      // ピン留めグループを越えての移動は制限
+      if (Boolean(data[idx].pinned) !== Boolean(data[targetIdx].pinned)) {
+        showToast('固定中と通常の記念日の間では移動できません');
+        return;
+      }
+
+      [data[idx], data[targetIdx]] = [data[targetIdx], data[idx]];
+      saveData(data);
+      renderList();
+    }
+
+    function getSortedData() {
+      const data = getData();
+      const pinned = data.filter(i => i.pinned);
+      const normal = data.filter(i => !i.pinned);
+      return [...pinned, ...normal];
+    }
+
+    /* --- 5. 日数・〇年〇ヶ月〇日・次の節目カウントダウン計算 --- */
+    function toggleDisplayMode() {
+      displayMode = displayMode === 'days' ? 'ymd' : 'days';
+      saveSettings();
+      renderList();
+    }
+
+    function calcStats(dateStr) {
       const [y, m, d] = dateStr.split('-').map(Number);
       const start = new Date(y, m - 1, d);
       const now = new Date();
       const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
       const diffTime = today - start;
       const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-      return diffDays >= 0 ? diffDays + 1 : diffDays; // 未来の日付はマイナス表示
+      const countDays = diffDays >= 0 ? diffDays + 1 : diffDays; // 当日を1日目とする
+
+      // 〇年〇ヶ月〇日の計算
+      let ymdText = '';
+      if (diffDays >= 0) {
+        let years = today.getFullYear() - start.getFullYear();
+        let months = today.getMonth() - start.getMonth();
+        let days = today.getDate() - start.getDate();
+
+        if (days < 0) {
+          months -= 1;
+          const prevMonthDays = new Date(today.getFullYear(), today.getMonth(), 0).getDate();
+          days += prevMonthDays;
+        }
+        if (months < 0) {
+          years -= 1;
+          months += 12;
+        }
+        ymdText = `${years > 0 ? `<span class="ymd-num">${years}</span>年 ` : ''}${months > 0 || years > 0 ? `<span class="ymd-num">${months}</span>ヶ月 ` : ''}<span class="ymd-num">${days}</span>日`;
+      }
+
+      // 次の節目（100日単位・1000日単位・周年）を計算
+      let milestoneText = '';
+      if (diffDays >= 0) {
+        const candidates = [];
+
+        // 次の100日単位（100, 200, 300...）
+        const next100 = Math.ceil(countDays / 100) * 100;
+        const target100 = new Date(start);
+        target100.setDate(start.getDate() + (next100 - 1));
+        const rem100 = Math.round((target100 - today) / (1000 * 60 * 60 * 24));
+        candidates.push({ label: `${next100}日記念`, rem: rem100 });
+
+        // 次の周年（1周年, 2周年...）
+        let nextAnnivYear = today.getFullYear() - y;
+        let nextAnnivDate = new Date(y + nextAnnivYear, m - 1, d);
+        if (nextAnnivDate < today) {
+          nextAnnivYear += 1;
+          nextAnnivDate = new Date(y + nextAnnivYear, m - 1, d);
+        }
+        if (nextAnnivYear >= 1) {
+          const remAnniv = Math.round((nextAnnivDate - today) / (1000 * 60 * 60 * 24));
+          candidates.push({ label: `${nextAnnivYear}周年`, rem: remAnniv });
+        }
+
+        // 一番近い節目を選ぶ
+        candidates.sort((a, b) => a.rem - b.rem);
+        const nearest = candidates[0];
+        if (nearest) {
+          milestoneText = nearest.rem === 0
+            ? `🎉 今日が <span>${nearest.label}</span> 当日です！`
+            : `✨ ${nearest.label}まであと <span>${nearest.rem}</span> 日`;
+        }
+      }
+
+      return { countDays, ymdText, milestoneText };
     }
 
-    // 画面の描画
+    /* --- 6. URL共有機能（サーバー不要） --- */
+    function shareItem(id) {
+      const item = getData().find(i => i.id === id);
+      if (!item) return;
+
+      const payload = JSON.stringify({ t: item.title, d: item.date, c: item.color || '' });
+      const encoded = btoa(encodeURIComponent(payload));
+      const baseUrl = window.location.href.split('?')[0].split('#')[0];
+      const shareUrl = `${baseUrl}?share=${encoded}`;
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(shareUrl).then(() => {
+          showToast('共有用URLをコピーしました！LINE等に貼って送れます 🔗');
+        }).catch(() => {
+          prompt('このURLをコピーして友達に送ってください：', shareUrl);
+        });
+      } else {
+        prompt('このURLをコピーして友達に送ってください：', shareUrl);
+      }
+    }
+
+    function checkSharedUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const shareParam = params.get('share');
+      if (!shareParam) return;
+
+      try {
+        const decoded = JSON.parse(decodeURIComponent(atob(shareParam)));
+        if (decoded && decoded.t && decoded.d) {
+          document.getElementById('shareModalText').innerHTML =
+            `<strong>「${escapeHtml(decoded.t)}」</strong><br>（${decoded.d.replace(/-/g, '/')}）`;
+          document.getElementById('shareModal').classList.add('open');
+
+          document.getElementById('acceptShareBtn').onclick = () => {
+            const data = getData();
+            data.push({
+              id: Date.now(),
+              title: decoded.t,
+              date: decoded.d,
+              color: decoded.c || '',
+              photo: '',
+              pinned: false
+            });
+            saveData(data);
+            renderList();
+            closeShareModal();
+            showToast('共有された記念日を追加しました！');
+          };
+        }
+      } catch (e) {
+        console.error('Invalid share link');
+      }
+    }
+
+    function closeShareModal() {
+      document.getElementById('shareModal').classList.remove('open');
+      // URLの?share=...を消してスッキリさせる
+      const cleanUrl = window.location.href.split('?')[0];
+      window.history.replaceState({}, document.title, cleanUrl);
+    }
+
+    /* --- 7. リスト描画 --- */
     function renderList() {
       const listEl = document.getElementById('list');
-      const data = getData();
+      const data = getSortedData();
+      document.getElementById('listCount').textContent = `${data.length}件の記念日`;
 
       if (data.length === 0) {
         listEl.innerHTML = '<p class="empty-msg">まだ記念日が登録されていません。<br>上のフォームから追加してみましょう！</p>';
@@ -130,24 +1009,56 @@
       }
 
       listEl.innerHTML = data.map(item => {
-        const days = calcDays(item.date);
-        const countText = days > 0
-          ? `今日で <strong>${days}</strong> 日目！`
-          : `当日まであと <strong>${Math.abs(days)}</strong> 日`;
+        const { countDays, ymdText, milestoneText } = calcStats(item.date);
+        const accentStyle = item.color ? `--accent: ${item.color};` : '';
+
+        let mainCountHtml = '';
+        if (countDays > 0) {
+          mainCountHtml = displayMode === 'days'
+            ? `今日で <strong>${countDays}</strong> 日目！`
+            : `経過：${ymdText}`;
+        } else {
+          mainCountHtml = `当日まであと <strong>${Math.abs(countDays)}</strong> 日`;
+        }
 
         return `
-          <div class="item-card">
-            <button class="delete-btn" onclick="deleteAnniversary(${item.id})">×</button>
-            <div class="item-title">${escapeHtml(item.title)}</div>
-            <div class="item-date">${item.date.replace(/-/g, '/')} 〜</div>
-            <div class="item-days">${countText}</div>
+          <div class="item-card ${item.pinned ? 'pinned' : ''}" style="${accentStyle}">
+            ${item.photo ? `<img class="card-photo" src="${item.photo}" alt="記念日写真">` : ''}
+            <div class="card-body">
+              <div class="card-top">
+                <div class="item-title">${escapeHtml(item.title)}</div>
+                ${item.pinned ? '<span class="pin-badge">📌 固定中</span>' : ''}
+              </div>
+              <div class="item-date">${item.date.replace(/-/g, '/')} 〜</div>
+              <div class="item-days" onclick="toggleDisplayMode()">${mainCountHtml}</div>
+              ${milestoneText ? `<div class="milestone-box">${milestoneText}</div>` : ''}
+              <div class="card-actions">
+                <div class="action-group">
+                  <button class="mini-btn ${item.pinned ? 'active' : ''}" onclick="togglePin(${item.id})">📌</button>
+                  <button class="mini-btn" onclick="moveItem(${item.id}, -1)">↑</button>
+                  <button class="mini-btn" onclick="moveItem(${item.id}, 1)">↓</button>
+                </div>
+                <div class="action-group">
+                  <button class="mini-btn" onclick="shareItem(${item.id})">🔗 共有</button>
+                  <button class="mini-btn" onclick="startEdit(${item.id})">✏️ 編集</button>
+                  <button class="mini-btn danger" onclick="deleteAnniversary(${item.id})">🗑️</button>
+                </div>
+              </div>
+            </div>
           </div>
         `;
       }).join('');
     }
 
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2800);
+    }
+
     function escapeHtml(str) {
-      return str.replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
     }
   </script>
 </body>
