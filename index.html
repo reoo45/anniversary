@@ -1072,12 +1072,15 @@
       if (diffDays >= 0) {
         const candidates = [];
 
-        const next100 = Math.ceil(countDays / 100) * 100;
-        const target100 = new Date(start);
-        target100.setDate(start.getDate() + (next100 - 1));
-        const rem100 = Math.round((target100 - today) / (1000 * 60 * 60 * 24));
-        candidates.push({ label: `${next100}日記念`, rem: rem100 });
+        // 1000日までは100日刻み、1001日目以降は500日刻み（1500, 2000, 2500...）
+        const step = countDays <= 1000 ? 100 : 500;
+        const nextStepDays = Math.ceil(countDays / step) * step;
+        const targetStepDate = new Date(start);
+        targetStepDate.setDate(start.getDate() + (nextStepDays - 1));
+        const remStep = Math.round((targetStepDate - today) / (1000 * 60 * 60 * 24));
+        candidates.push({ label: `${nextStepDays.toLocaleString()}日記念`, rem: remStep });
 
+        // 次の周年
         let nextAnnivYear = today.getFullYear() - y;
         let nextAnnivDate = new Date(y + nextAnnivYear, m - 1, d);
         if (nextAnnivDate < today) {
@@ -1094,7 +1097,7 @@
         if (nearest) {
           milestoneText = nearest.rem === 0
             ? `🎉 今日が <span>${nearest.label}</span> 当日です！`
-            : `✨ ${nearest.label}まであと <span>${nearest.rem}</span> 日`;
+            : `✨ ${nearest.label}まであと <span>${nearest.rem.toLocaleString()}</span> 日`;
         }
       }
 
@@ -1187,10 +1190,10 @@
         let mainCountHtml = '';
         if (countDays > 0) {
           mainCountHtml = displayMode === 'days'
-            ? `今日で <strong>${countDays}</strong> 日目！`
+            ? `今日で <strong>${countDays.toLocaleString()}</strong> 日目！`
             : `経過：${ymdText}`;
         } else {
-          mainCountHtml = `当日まであと <strong>${Math.abs(countDays)}</strong> 日`;
+          mainCountHtml = `当日まであと <strong>${Math.abs(countDays).toLocaleString()}</strong> 日`;
         }
 
         const photoHtml = item.photo
