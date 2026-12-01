@@ -60,7 +60,7 @@
     body {
       background-color: var(--bg);
       color: var(--text);
-      padding: 16px 16px 80px;
+      padding: 16px 16px 96px;
       max-width: 540px;
       margin: 0 auto;
       transition: background-color 0.25s, color 0.25s;
@@ -71,8 +71,8 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 18px;
-      padding-top: 6px;
+      margin-bottom: 16px;
+      padding-top: 4px;
     }
     header h1 {
       font-size: 1.35rem;
@@ -128,34 +128,72 @@
     }
     .theme-dot.active { border-color: var(--text); transform: scale(1.1); }
 
-    /* 入力・編集フォーム */
+    /* フォーム用ボトムシート（記念日が1件以上あるとき） */
+    .form-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 800;
+      backdrop-filter: blur(2px);
+    }
+    .form-backdrop.open { display: block; }
+
+    /* 登録・編集フォーム */
     .form-card {
       background: var(--card);
-      padding: 18px;
+      padding: 20px 18px;
       border-radius: 18px;
       box-shadow: var(--shadow);
       margin-bottom: 22px;
       border: 1px solid var(--border);
     }
+
+    /* 1件以上あるときはポップアップ（ボトムシート）化 */
+    body.has-items .form-card {
+      position: fixed;
+      left: 50%;
+      bottom: 0;
+      transform: translateX(-50%) translateY(105%);
+      width: 100%;
+      max-width: 540px;
+      margin-bottom: 0;
+      border-radius: 24px 24px 0 0;
+      z-index: 900;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.22);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      padding-bottom: calc(24px + env(safe-area-inset-bottom));
+    }
+    body.has-items .form-card.open {
+      transform: translateX(-50%) translateY(0);
+    }
+
     .form-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
     }
     .form-title {
-      font-size: 0.95rem;
+      font-size: 1rem;
       font-weight: 800;
       color: var(--primary);
     }
-    .cancel-edit-btn {
-      background: none;
-      border: none;
+    .close-form-btn {
+      background: var(--bg);
+      border: 1px solid var(--border);
       color: var(--sub);
-      font-size: 0.85rem;
-      text-decoration: underline;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.82rem;
+      font-weight: 700;
       cursor: pointer;
       display: none;
+    }
+    body.has-items .close-form-btn {
+      display: inline-block;
     }
 
     .input-group { margin-bottom: 14px; }
@@ -237,13 +275,14 @@
     .photo-preview-wrap {
       display: none;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
       margin-bottom: 14px;
     }
     .photo-preview-wrap img {
-      width: 56px;
-      height: 56px;
-      object-fit: cover;
+      max-width: 110px;
+      max-height: 90px;
+      width: auto;
+      height: auto;
       border-radius: 10px;
       border: 1px solid var(--border);
     }
@@ -251,7 +290,7 @@
       background: none;
       border: 1px solid var(--border);
       color: var(--sub);
-      padding: 4px 10px;
+      padding: 6px 12px;
       border-radius: 8px;
       font-size: 0.8rem;
       cursor: pointer;
@@ -293,7 +332,7 @@
       cursor: pointer;
     }
 
-    .list { display: flex; flex-direction: column; gap: 16px; }
+    .list { display: flex; flex-direction: column; gap: 18px; }
     .item-card {
       background: var(--card);
       border-radius: 18px;
@@ -306,12 +345,25 @@
     .item-card.pinned {
       border: 2px solid var(--primary);
     }
+
+    /* 写真の縦横比を活かした自然な表示（最大高さ340px） */
+    .card-photo-wrap {
+      width: 100%;
+      background-color: var(--bg);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+      border-bottom: 1px solid var(--border);
+    }
     .card-photo {
       width: 100%;
-      height: 150px;
-      object-fit: cover;
+      max-height: 340px;
+      height: auto;
+      object-fit: contain;
       display: block;
     }
+
     .card-body {
       padding: 16px 18px;
       border-left: 6px solid var(--accent, var(--primary));
@@ -324,7 +376,7 @@
       margin-bottom: 4px;
     }
     .item-title {
-      font-size: 1.12rem;
+      font-size: 1.15rem;
       font-weight: 800;
       line-height: 1.3;
     }
@@ -350,13 +402,13 @@
       cursor: pointer;
     }
     .item-days strong {
-      font-size: 2.1rem;
+      font-size: 2.2rem;
       color: var(--accent, var(--primary));
       margin: 0 3px;
       font-weight: 900;
     }
     .item-days .ymd-num {
-      font-size: 1.55rem;
+      font-size: 1.6rem;
       color: var(--accent, var(--primary));
       font-weight: 900;
       margin: 0 2px;
@@ -413,15 +465,47 @@
     .empty-msg {
       text-align: center;
       color: var(--sub);
-      margin-top: 36px;
+      margin-top: 24px;
       font-size: 0.95rem;
       line-height: 1.6;
+    }
+
+    /* 右下の小さなフローティング追加ボタン（1件以上あるとき表示） */
+    .fab-add-btn {
+      display: none;
+      position: fixed;
+      right: 20px;
+      bottom: calc(22px + env(safe-area-inset-bottom));
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      font-size: 1.9rem;
+      font-weight: 400;
+      line-height: 1;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+      z-index: 700;
+      transition: transform 0.15s;
+    }
+    .fab-add-btn:active {
+      transform: scale(0.92);
+    }
+    body.has-items .fab-add-btn {
+      display: flex;
+    }
+    [data-dark="true"][data-theme="mono"] .fab-add-btn {
+      color: #121417;
     }
 
     /* トースト通知 */
     .toast {
       position: fixed;
-      bottom: 24px;
+      bottom: 88px;
       left: 50%;
       transform: translateX(-50%) translateY(80px);
       background: #2f3542;
@@ -434,8 +518,13 @@
       transition: transform 0.3s ease;
       z-index: 999;
       white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
     }
-    .toast.show { transform: translateX(-50%) translateY(0); }
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
 
     /* 共有受け取りモーダル */
     .modal-overlay {
@@ -493,11 +582,23 @@
     </div>
   </div>
 
+  <!-- リスト操作バー -->
+  <div class="list-controls" id="listControls" style="display:none;">
+    <span class="list-count" id="listCount">0件の記念日</span>
+    <button class="mode-toggle-btn" id="displayModeBtn" onclick="toggleDisplayMode()">表示：〇〇日目 ⇄ 〇年〇ヶ月</button>
+  </div>
+
+  <!-- 記念日リスト（1件以上あるときはここが一番上にメイン表示される） -->
+  <div id="list" class="list"></div>
+
+  <!-- ボトムシート背景 -->
+  <div id="formBackdrop" class="form-backdrop" onclick="closeFormModal()"></div>
+
   <!-- 登録・編集フォーム -->
   <div class="form-card" id="formCard">
     <div class="form-header">
       <span class="form-title" id="formTitle">新しい記念日を登録</span>
-      <button class="cancel-edit-btn" id="cancelEditBtn" onclick="resetForm()">編集をキャンセル</button>
+      <button class="close-form-btn" id="closeFormBtn" onclick="closeFormModal()">✕ 閉じる</button>
     </div>
 
     <div class="input-group">
@@ -539,14 +640,8 @@
     <button class="submit-btn" id="submitBtn" onclick="saveAnniversary()">追加する</button>
   </div>
 
-  <!-- リスト操作バー -->
-  <div class="list-controls">
-    <span class="list-count" id="listCount">0件の記念日</span>
-    <button class="mode-toggle-btn" id="displayModeBtn" onclick="toggleDisplayMode()">表示：〇〇日目 ⇄ 〇年〇ヶ月</button>
-  </div>
-
-  <!-- 記念日リスト -->
-  <div id="list" class="list"></div>
+  <!-- 右下の小さな追加ボタン（＋） -->
+  <button class="fab-add-btn" onclick="openNewFormModal()" aria-label="新しい記念日を追加">＋</button>
 
   <!-- トースト通知 -->
   <div id="toast" class="toast"></div>
@@ -570,7 +665,7 @@
     let editingId = null;
     let currentPhotoData = '';
     let selectedCardColor = '';
-    let displayMode = 'days'; // 'days' or 'ymd'
+    let displayMode = 'days';
 
     window.addEventListener('DOMContentLoaded', () => {
       initDateSelects();
@@ -580,7 +675,7 @@
       renderList();
     });
 
-    /* --- 1. スマホで入力しやすい年・月・日セレクトの初期化 --- */
+    /* --- 1. 年・月・日セレクトの初期化 --- */
     function initDateSelects() {
       const yearSel = document.getElementById('yearSelect');
       const monthSel = document.getElementById('monthSelect');
@@ -601,7 +696,13 @@
         monthSel.appendChild(opt);
       }
 
-      setDateSelects(`${currentYear}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`);
+      resetDateToToday();
+    }
+
+    function resetDateToToday() {
+      const now = new Date();
+      const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      setDateSelects(todayStr);
     }
 
     function adjustDays() {
@@ -636,7 +737,20 @@
       return `${y}-${m}-${d}`;
     }
 
-    /* --- 2. テーマ・ダークモード管理 --- */
+    /* --- 2. フォームモーダル開閉（1件以上あるときのUI制御） --- */
+    function openNewFormModal() {
+      resetForm();
+      document.getElementById('formCard').classList.add('open');
+      document.getElementById('formBackdrop').classList.add('open');
+    }
+
+    function closeFormModal() {
+      document.getElementById('formCard').classList.remove('open');
+      document.getElementById('formBackdrop').classList.remove('open');
+      resetForm();
+    }
+
+    /* --- 3. テーマ・ダークモード管理 --- */
     function loadSettings() {
       const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
       setTheme(saved.theme || 'pink', false);
@@ -673,7 +787,7 @@
       if (persist) saveSettings();
     }
 
-    /* --- 3. カード色 & 写真リサイズ処理 --- */
+    /* --- 4. カード色 & 写真リサイズ処理 --- */
     function initColorPicker() {
       document.querySelectorAll('.color-chip').forEach(chip => {
         chip.addEventListener('click', () => {
@@ -692,16 +806,15 @@
       reader.onload = function(e) {
         const img = new Image();
         img.onload = function() {
-          // localStorage容量圧迫を防ぐため横幅600pxに軽量リサイズ
           const canvas = document.createElement('canvas');
-          const maxW = 600;
+          const maxW = 800;
           const scale = Math.min(1, maxW / img.width);
           canvas.width = img.width * scale;
           canvas.height = img.height * scale;
           const ctx = canvas.getContext('2d');
           ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
-          currentPhotoData = canvas.toDataURL('image/jpeg', 0.72);
+          currentPhotoData = canvas.toDataURL('image/jpeg', 0.78);
           document.getElementById('photoPreview').src = currentPhotoData;
           document.getElementById('photoPreviewWrap').style.display = 'flex';
         };
@@ -716,9 +829,8 @@
       document.getElementById('photoPreviewWrap').style.display = 'none';
     }
 
-    /* --- 4. データの読み書き・追加・編集・並び替え --- */
+    /* --- 5. データの読み書き・追加・編集・並び替え --- */
     function getData() {
-      // 旧バージョン(v1)のデータがあれば自動移行
       const v2 = localStorage.getItem(STORAGE_KEY);
       if (v2) return JSON.parse(v2);
       const v1 = localStorage.getItem('anniversary_app_data_v1');
@@ -776,7 +888,7 @@
       }
 
       saveData(data);
-      resetForm();
+      closeFormModal();
       renderList();
     }
 
@@ -787,7 +899,6 @@
       editingId = id;
       document.getElementById('formTitle').textContent = '記念日を編集';
       document.getElementById('submitBtn').textContent = '変更を保存する';
-      document.getElementById('cancelEditBtn').style.display = 'inline';
 
       document.getElementById('title').value = item.title;
       setDateSelects(item.date);
@@ -805,15 +916,16 @@
         clearPhoto();
       }
 
-      document.getElementById('formCard').scrollIntoView({ behavior: 'smooth' });
+      document.getElementById('formCard').classList.add('open');
+      document.getElementById('formBackdrop').classList.add('open');
     }
 
     function resetForm() {
       editingId = null;
       document.getElementById('formTitle').textContent = '新しい記念日を登録';
       document.getElementById('submitBtn').textContent = '追加する';
-      document.getElementById('cancelEditBtn').style.display = 'none';
       document.getElementById('title').value = '';
+      resetDateToToday();
       selectedCardColor = '';
       document.querySelectorAll('.color-chip').forEach((c, idx) => c.classList.toggle('selected', idx === 0));
       clearPhoto();
@@ -821,7 +933,7 @@
 
     function deleteAnniversary(id) {
       if (!confirm('この記念日を削除しますか？')) return;
-      if (editingId === id) resetForm();
+      if (editingId === id) closeFormModal();
       const data = getData().filter(item => item.id !== id);
       saveData(data);
       renderList();
@@ -845,7 +957,6 @@
       const targetIdx = idx + direction;
       if (idx < 0 || targetIdx < 0 || targetIdx >= data.length) return;
 
-      // ピン留めグループを越えての移動は制限
       if (Boolean(data[idx].pinned) !== Boolean(data[targetIdx].pinned)) {
         showToast('固定中と通常の記念日の間では移動できません');
         return;
@@ -863,7 +974,7 @@
       return [...pinned, ...normal];
     }
 
-    /* --- 5. 日数・〇年〇ヶ月〇日・次の節目カウントダウン計算 --- */
+    /* --- 6. 日数・〇年〇ヶ月〇日・次の節目カウントダウン計算 --- */
     function toggleDisplayMode() {
       displayMode = displayMode === 'days' ? 'ymd' : 'days';
       saveSettings();
@@ -878,9 +989,8 @@
 
       const diffTime = today - start;
       const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-      const countDays = diffDays >= 0 ? diffDays + 1 : diffDays; // 当日を1日目とする
+      const countDays = diffDays >= 0 ? diffDays + 1 : diffDays;
 
-      // 〇年〇ヶ月〇日の計算
       let ymdText = '';
       if (diffDays >= 0) {
         let years = today.getFullYear() - start.getFullYear();
@@ -899,19 +1009,16 @@
         ymdText = `${years > 0 ? `<span class="ymd-num">${years}</span>年 ` : ''}${months > 0 || years > 0 ? `<span class="ymd-num">${months}</span>ヶ月 ` : ''}<span class="ymd-num">${days}</span>日`;
       }
 
-      // 次の節目（100日単位・1000日単位・周年）を計算
       let milestoneText = '';
       if (diffDays >= 0) {
         const candidates = [];
 
-        // 次の100日単位（100, 200, 300...）
         const next100 = Math.ceil(countDays / 100) * 100;
         const target100 = new Date(start);
         target100.setDate(start.getDate() + (next100 - 1));
         const rem100 = Math.round((target100 - today) / (1000 * 60 * 60 * 24));
         candidates.push({ label: `${next100}日記念`, rem: rem100 });
 
-        // 次の周年（1周年, 2周年...）
         let nextAnnivYear = today.getFullYear() - y;
         let nextAnnivDate = new Date(y + nextAnnivYear, m - 1, d);
         if (nextAnnivDate < today) {
@@ -923,7 +1030,6 @@
           candidates.push({ label: `${nextAnnivYear}周年`, rem: remAnniv });
         }
 
-        // 一番近い節目を選ぶ
         candidates.sort((a, b) => a.rem - b.rem);
         const nearest = candidates[0];
         if (nearest) {
@@ -936,7 +1042,7 @@
       return { countDays, ymdText, milestoneText };
     }
 
-    /* --- 6. URL共有機能（サーバー不要） --- */
+    /* --- 7. URL共有機能 --- */
     function shareItem(id) {
       const item = getData().find(i => i.id === id);
       if (!item) return;
@@ -992,19 +1098,25 @@
 
     function closeShareModal() {
       document.getElementById('shareModal').classList.remove('open');
-      // URLの?share=...を消してスッキリさせる
       const cleanUrl = window.location.href.split('?')[0];
       window.history.replaceState({}, document.title, cleanUrl);
     }
 
-    /* --- 7. リスト描画 --- */
+    /* --- 8. リスト描画 --- */
     function renderList() {
       const listEl = document.getElementById('list');
+      const listControls = document.getElementById('listControls');
       const data = getSortedData();
-      document.getElementById('listCount').textContent = `${data.length}件の記念日`;
 
-      if (data.length === 0) {
-        listEl.innerHTML = '<p class="empty-msg">まだ記念日が登録されていません。<br>上のフォームから追加してみましょう！</p>';
+      // 1件以上あるかどうかでレイアウト（フォーム収納 & ＋ボタン表示）を切り替え
+      if (data.length > 0) {
+        document.body.classList.add('has-items');
+        listControls.style.display = 'flex';
+        document.getElementById('listCount').textContent = `${data.length}件の記念日`;
+      } else {
+        document.body.classList.remove('has-items');
+        listControls.style.display = 'none';
+        listEl.innerHTML = '';
         return;
       }
 
@@ -1023,7 +1135,7 @@
 
         return `
           <div class="item-card ${item.pinned ? 'pinned' : ''}" style="${accentStyle}">
-            ${item.photo ? `<img class="card-photo" src="${item.photo}" alt="記念日写真">` : ''}
+            ${item.photo ? `<div class="card-photo-wrap"><img class="card-photo" src="${item.photo}" alt="記念日写真"></div>` : ''}
             <div class="card-body">
               <div class="card-top">
                 <div class="item-title">${escapeHtml(item.title)}</div>
