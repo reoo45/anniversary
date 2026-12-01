@@ -149,7 +149,6 @@
       border: 1px solid var(--border);
     }
 
-    /* 1件以上あるときはポップアップ（ボトムシート）化 */
     body.has-items .form-card {
       position: fixed;
       left: 50%;
@@ -346,22 +345,38 @@
       border: 2px solid var(--primary);
     }
 
-    /* 写真の縦横比を活かした自然な表示（最大高さ340px） */
-    .card-photo-wrap {
+    /* 背景ぼかし（おしゃれな額縁スタイル） */
+    .card-photo-frame {
+      position: relative;
       width: 100%;
-      background-color: var(--bg);
+      height: 240px;
+      overflow: hidden;
       display: flex;
       justify-content: center;
       align-items: center;
-      overflow: hidden;
+      background-color: #1a1d24;
       border-bottom: 1px solid var(--border);
     }
-    .card-photo {
-      width: 100%;
-      max-height: 340px;
+    .card-photo-blur-bg {
+      position: absolute;
+      inset: -24px;
+      width: calc(100% + 48px);
+      height: calc(100% + 48px);
+      object-fit: cover;
+      filter: blur(18px) brightness(0.75) saturate(1.2);
+      transform: scale(1.08);
+      pointer-events: none;
+    }
+    .card-photo-main {
+      position: relative;
+      z-index: 1;
+      max-width: 100%;
+      max-height: 100%;
+      width: auto;
       height: auto;
       object-fit: contain;
       display: block;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
     }
 
     .card-body {
@@ -470,7 +485,7 @@
       line-height: 1.6;
     }
 
-    /* 右下の小さなフローティング追加ボタン（1件以上あるとき表示） */
+    /* 右下の小さなフローティング追加ボタン（＋） */
     .fab-add-btn {
       display: none;
       position: fixed;
@@ -588,7 +603,7 @@
     <button class="mode-toggle-btn" id="displayModeBtn" onclick="toggleDisplayMode()">表示：〇〇日目 ⇄ 〇年〇ヶ月</button>
   </div>
 
-  <!-- 記念日リスト（1件以上あるときはここが一番上にメイン表示される） -->
+  <!-- 記念日リスト -->
   <div id="list" class="list"></div>
 
   <!-- ボトムシート背景 -->
@@ -737,7 +752,7 @@
       return `${y}-${m}-${d}`;
     }
 
-    /* --- 2. フォームモーダル開閉（1件以上あるときのUI制御） --- */
+    /* --- 2. フォームモーダル開閉 --- */
     function openNewFormModal() {
       resetForm();
       document.getElementById('formCard').classList.add('open');
@@ -1108,7 +1123,6 @@
       const listControls = document.getElementById('listControls');
       const data = getSortedData();
 
-      // 1件以上あるかどうかでレイアウト（フォーム収納 & ＋ボタン表示）を切り替え
       if (data.length > 0) {
         document.body.classList.add('has-items');
         listControls.style.display = 'flex';
@@ -1133,9 +1147,16 @@
           mainCountHtml = `当日まであと <strong>${Math.abs(countDays)}</strong> 日`;
         }
 
+        const photoHtml = item.photo
+          ? `<div class="card-photo-frame">
+               <img class="card-photo-blur-bg" src="${item.photo}" alt="" aria-hidden="true">
+               <img class="card-photo-main" src="${item.photo}" alt="記念日写真">
+             </div>`
+          : '';
+
         return `
           <div class="item-card ${item.pinned ? 'pinned' : ''}" style="${accentStyle}">
-            ${item.photo ? `<div class="card-photo-wrap"><img class="card-photo" src="${item.photo}" alt="記念日写真"></div>` : ''}
+            ${photoHtml}
             <div class="card-body">
               <div class="card-top">
                 <div class="item-title">${escapeHtml(item.title)}</div>
